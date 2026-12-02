@@ -33,8 +33,8 @@ public class BallisticScatter : UdonSharpBehaviour
     private int pointsWide = 256;
 
     [Header("Grating Configuration & Scale")]
-    [SerializeField, UdonSynced,FieldChangeCallback(nameof(GratingOffset))] 
-    public float gratingOffset = 0;
+    [SerializeField, FieldChangeCallback(nameof(GratingOffset))] 
+    private float gratingOffset = 0;
     [SerializeField,Range(1,17),FieldChangeCallback(nameof(SlitCount))]
     private int slitCount = 2;          // _SlitCount("Num Sources", float)
     [SerializeField, FieldChangeCallback(nameof(SlitPitch))]
@@ -136,8 +136,8 @@ public class BallisticScatter : UdonSharpBehaviour
             shaderPauseTimeNet = value;
             if (matParticleFlow != null)
             {
-                float netTimeDelta = (Networking.GetServerTimeInMilliseconds() * 0.001f) - Time.timeSinceLevelLoad;
-                matParticleFlow.SetFloat("_PauseTime", shaderPauseTimeNet-netTimeDelta);
+                float netTimeOffset = (Networking.GetServerTimeInMilliseconds() * 0.001f) - Time.timeSinceLevelLoad;
+                matParticleFlow.SetFloat("_PauseTime", shaderPauseTimeNet-netTimeOffset);
             }
             RequestSerialization();
         }
@@ -152,8 +152,8 @@ public class BallisticScatter : UdonSharpBehaviour
             shaderBaseTimeNet = value;
             if (matParticleFlow != null)
             {
-                float netTimeDelta = (Networking.GetServerTimeInMilliseconds() * 0.001f) - Time.timeSinceLevelLoad;
-                matParticleFlow.SetFloat("_BaseTime", shaderBaseTimeNet-netTimeDelta);
+                float netTimeOffset = (Networking.GetServerTimeInMilliseconds() * 0.001f) - Time.timeSinceLevelLoad;
+                matParticleFlow.SetFloat("_BaseTime", shaderBaseTimeNet - netTimeOffset);
             }
             RequestSerialization();
         }
@@ -167,11 +167,12 @@ public class BallisticScatter : UdonSharpBehaviour
         if (!iHaveProbSimMat) 
             return;
         float targetViz = visibility * (showProbability ? ProbVisPercent/10 : 0);
-        if (targetViz == prevVisibility)
-            return;
-        prevVisibility = targetViz;
-        matProbabilitySim.SetFloat("_Visibility", targetViz);
-        crtUpdateRequired = true;
+        if (prevVisibility != targetViz)
+        {
+            prevVisibility = targetViz;
+            matProbabilitySim.SetFloat("_Visibility", targetViz);
+            crtUpdateRequired = true;
+        }
     }
 
     private void reviewPulse()
@@ -215,7 +216,6 @@ public class BallisticScatter : UdonSharpBehaviour
             //Debug.Log("ProbvizPct :"+ value);
             probVisPercent = value;
             reviewProbVisibility();
-            RequestSerialization();
         }
     }
 
@@ -232,7 +232,7 @@ public class BallisticScatter : UdonSharpBehaviour
         }
     }
 
-    //[SerializeField]
+    [SerializeField]
     bool crtUpdateRequired = false;
    // [SerializeField]
     bool experimentUpdateRequired = false;
@@ -242,7 +242,7 @@ public class BallisticScatter : UdonSharpBehaviour
     private void setGratingParams(Material mat)
     {
         if (diagramFrame != null)
-            diagramFrame.SetGratingParams(simSize, slitCount, slitWidth, slitPitch, gratingOffset);
+            diagramFrame.SetGratingParams(simSize, slitCount, slitWidth, slitPitch, gratingOffset, simScale);
         if (mat == null)
             return;
         mat.SetInteger("_SlitCount", slitCount);
@@ -271,8 +271,8 @@ public class BallisticScatter : UdonSharpBehaviour
         float netTimeDelta = (Networking.GetServerTimeInMilliseconds() * 0.001f) - Time.timeSinceLevelLoad;
         if (matParticleFlow != null)
         {
-            matParticleFlow.SetFloat("_PauseTime", shaderPauseTimeNet - netTimeDelta);
-            matParticleFlow.SetFloat("_BaseTime", shaderBaseTimeNet - netTimeDelta);
+            matParticleFlow.SetFloat("_PauseTime", ShaderPauseTimeNet - netTimeDelta);
+            matParticleFlow.SetFloat("_BaseTime", ShaderBaseTimeNet - netTimeDelta);
             matParticleFlow.SetInteger("_Play", shaderPlaying ? 1 : 0);
         }
         shaderPlaying = true;
@@ -287,13 +287,17 @@ public class BallisticScatter : UdonSharpBehaviour
         bool amOwner = togPlayPauseStop == null || togPlayPauseStop.IsOwner;
         if (amOwner && !Networking.IsOwner(gameObject))
             Networking.SetOwner(Networking.LocalPlayer, gameObject);
+        float netTime = (Networking.GetServerTimeInMilliseconds() * 0.001f);
+        float netTimeOffset = netTime - Time.timeSinceLevelLoad;
         switch (particlePlayState)
         {
             case 1:
                 if (!shaderPlaying)
                 {
                     if (amOwner)
-                        ShaderBaseTimeNet += (Networking.GetServerTimeInMilliseconds() - shaderPauseTimeNet)*0.001f;
+                        ShaderBaseTimeNet = shaderBaseTimeNet + (netTime - shaderPauseTimeNet);
+                    matParticleFlow.SetFloat("_BaseTime", shaderBaseTimeNet - netTimeOffset);
+
                     matParticleFlow.SetInteger("_Play", 1);
                     shaderPlaying = true;
                     //Debug.Log("Play");
@@ -329,7 +333,7 @@ public class BallisticScatter : UdonSharpBehaviour
     }
 
     
-    private float GratingOffset
+    public float GratingOffset
     {
         get=>gratingOffset;
         set
@@ -384,6 +388,9 @@ public class BallisticScatter : UdonSharpBehaviour
                 matProbabilitySim.SetFloat("_Scale", simScale);
             if (matParticleFlow != null)
                 matParticleFlow.SetFloat("_Scale", simScale);
+            if (diagramFrame != null)
+                diagramFrame.SimScale = slitPitch;
+
         }
     }
 
@@ -396,7 +403,7 @@ public class BallisticScatter : UdonSharpBehaviour
         if (matParticleFlow != null)
             matParticleFlow.SetFloat("_BeamWidth", beamWidth);
     }
-    private int SlitCount
+    public int SlitCount
     {
         get => slitCount;
         set
@@ -786,7 +793,8 @@ public class BallisticScatter : UdonSharpBehaviour
 
     void OnEnable()
     {
-        shaderBaseTimeNet = Networking.GetServerTimeInMilliseconds() * 0.001f;
+        float netTime = Networking.GetServerTimeInMilliseconds() * 0.001f;
+        shaderBaseTimeNet = netTime;
         shaderPauseTimeNet = shaderBaseTimeNet;
         iHaveProbability = probabilityCRT != null;
         if (particleMeshRend != null)
@@ -837,10 +845,10 @@ public class BallisticScatter : UdonSharpBehaviour
         }
         if (probVizSlider != null)
         {
+            probVizSlider.Interactable = showProbability;
             probVizSlider.SetLimits(1.5f, 60);
             probVizSlider.ClientVariableName = "probVisPercent";
             probVizSlider.SetValue(probVisPercent);
-            probVizSlider.Interactable = showProbability;
         }
         if (slitWidthSlider != null)
         {
@@ -854,6 +862,12 @@ public class BallisticScatter : UdonSharpBehaviour
             slitPitchSlider.ClientVariableName = "slitPitch";
             slitPitchSlider.SetValue(slitPitch);
         }
+        if (particlePslider != null)
+        {
+            particlePslider.SetLimits(minParticleP, maxParticleP);
+            particlePslider.ClientVariableName = "particleP";
+            particlePslider.SetValue(particleP);
+        }
         if (togPlayPauseStop != null)
         {
             togPlayPauseStop.SetActiveValue(particlePlayState);
@@ -862,11 +876,10 @@ public class BallisticScatter : UdonSharpBehaviour
     }
     void Start()
     {
+        ShaderBaseTimeNet = shaderBaseTimeNet;
         if (particleMeshRend != null)
             matParticleFlow = particleMeshRend.material;
         simPixelScale = simPixels.x / simSize.x;
-        if (iHaveProbability)
-            matProbabilitySim = probabilityCRT.material;
         iHaveProbSimMat = hasMaterialWithProperty(matProbabilitySim, texName);
         ShowProbability = showProbability;
         SlitCount = slitCount;
@@ -878,8 +891,6 @@ public class BallisticScatter : UdonSharpBehaviour
         PulseWidth = pulseWidth;
         Visibility = visibility;
         ProbVisPercent = probVisPercent;
-        if (probVizSlider != null)
-            probVizSlider.SetValue(probVisPercent);
         reviewPulse();
         GratingOffset = gratingOffset;
         ScreenDistance = simSize.x;

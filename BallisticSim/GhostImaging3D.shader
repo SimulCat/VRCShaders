@@ -41,8 +41,8 @@ Shader "Murpheus/Ballistic/Ghost Imaging 3D"
         _ArrayDimension("Array Dimension", Vector) = (128,80,1,10240)
         _MarkerScale ("Marker Scale", Range(0.01,10)) = 1
         // Play Control
-        _BaseTime("Base Time Offset", Float)= 0
-        _PauseTime("Freeze time",Float) = 0
+        _BaseTime("Shader Base Time Offset", Float)= 0
+        _PauseTime("Shader Time at Pause",Float) = 0
         _Play("Play Animation", Integer) = 1
         [Toggle] _UseQuantumScatter("Use Quantum Scatter", Integer) = 1
         _CullMode("Cull Setting (0=none, 1=Slits, 2=Detector)", Integer) = 1

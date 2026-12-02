@@ -19,7 +19,9 @@ public class QuadMesh : UdonSharpBehaviour
     public Material material;
     
     Mesh mesh;
+    [SerializeField]
     MeshFilter mf;
+    [SerializeField]
     MeshRenderer mr;
 
     // Only Uncomment serialization for verification in editor 
@@ -160,7 +162,9 @@ public class QuadMesh : UdonSharpBehaviour
             decalPos.z += arraySpacing.z;
         }
         //Debug.Log($"Generated { numVertices} vertices for {numTriangles/3} triangles.");
-        mesh = mf.mesh;
+        if (mf.sharedMesh == null)
+            mf.sharedMesh = new Mesh();
+        mesh = mf.sharedMesh;
         mesh.Clear();
         if (triangles.Length >= 32767)
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -170,26 +174,43 @@ public class QuadMesh : UdonSharpBehaviour
         triangles = null;
         vertices = null;
         uvs = null;
-        if (material != null)
+        if (mr.sharedMaterial != null)
         {
-            if (mr.material == null || mr.material != material)
-                mr.material = material;
-        }
-        if (mr.material != null)
-        {
-            mr.material.SetVector("_ArraySpacing", arraySpacing);
-            if (mr.material.HasProperty("_ArrayDimension"))
+            mr.sharedMaterial.SetVector("_ArraySpacing", arraySpacing);
+            if (mr.sharedMaterial.HasProperty("_ArrayDimension"))
             {
                 Vector4 pointVec = new Vector4(numGridPoints.x, numGridPoints.y, numGridPoints.z, numGridPoints.x * numGridPoints.y * numGridPoints.z);
-                mr.material.SetVector("_ArrayDimension", pointVec);
+                mr.sharedMaterial.SetVector("_ArrayDimension", pointVec);
             }
         }
         return true;
     }
+
+#if UNITY_EDITOR
+    void OnValidate()
+    {
+        if (mf == null)
+            mf = GetComponent<MeshFilter>();
+        if (mr == null)
+            mr = GetComponent<MeshRenderer>();
+        if (mf.sharedMesh == null)
+            mf.sharedMesh = new Mesh();
+        generateMesh();
+    }
+#endif
     void OnEnable()
     {
-        mf = GetComponent<MeshFilter>();
-        mr = GetComponent<MeshRenderer>();
+        if (mf==null) 
+            mf = GetComponent<MeshFilter>();
+        if (mr == null)
+            mr = GetComponent<MeshRenderer>();
+        if (material != null)
+        {
+            if (mr.sharedMaterial == null)
+                mr.sharedMaterial = material;
+        }
+        if (mf.sharedMesh == null)
+            mf.sharedMesh = new Mesh();
         generateMesh();
     }
 }

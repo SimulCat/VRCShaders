@@ -52,7 +52,7 @@ public class PlaneMesh : UdonSharpBehaviour
             ConstructBigMesh();
         if (bigMesh == null)
             return false;
-        mf.mesh = bigMesh;
+        mf.sharedMesh = bigMesh;
         if (material != null)
         {
             Vector4 ms = new Vector4(dimensions.x / highRes.x, dimensions.y / highRes.y, 1.0f / highRes.x, 1.0f / highRes.y);
@@ -74,7 +74,7 @@ public class PlaneMesh : UdonSharpBehaviour
             ConstructSmallMesh();
         if (smallMesh == null)
             return false;
-        mf.mesh = smallMesh;
+        mf.sharedMesh = smallMesh;
         if (material != null)
         {
             Vector4 ms = new Vector4(dimensions.x / lowRes.x, dimensions.y / lowRes.y, 1.0f / lowRes.x, 1.0f / lowRes.y);
@@ -170,7 +170,7 @@ public class PlaneMesh : UdonSharpBehaviour
         {
             MeshRenderer mr = GetComponent<MeshRenderer>();
             if (material != null)
-                mr.material = material;
+                mr.sharedMaterial = material;
         }
         UseHighRes = useHighRes;
     }

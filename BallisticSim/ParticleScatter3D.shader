@@ -48,7 +48,7 @@ Shader "Murpheus/Ballistic/Particle Scattering 3D"
         _Scale("Demo Scale",Range(1.0,10.0)) = 1
         // Play Control
         _BaseTime("Base Time Offset", Float)= 0
-        _PauseTime("Freeze time",Float) = 0
+        _PauseTime("Time Paused",Float) = 0
         _Play("Play Animation", Integer) = 1
         _UseQuantumScatter("Use Quantum Scatter", Integer) = 1
     }

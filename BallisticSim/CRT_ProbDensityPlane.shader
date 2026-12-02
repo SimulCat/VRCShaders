@@ -67,6 +67,7 @@ float sampleEdges (float xDelta, float yDelta, float slitHalf)
 
 float4 frag(v2f_customrendertexture i) : SV_Target
 {
+    float gratingDistance = _GratingDistance/_Scale;
     float result = 0;
     float2 pos = i.globalTexcoord.xy;
     int xPixel = (int)(floor(pos.x * _CustomRenderTextureWidth));
@@ -77,7 +78,7 @@ float4 frag(v2f_customrendertexture i) : SV_Target
     float halfBeam = max(_BeamWidth,apertureY)*.5;
 
     float yPos = yOffsetPx * _Scale;
-    float xDelta = (xPixel - _GratingDistance) * _Scale;
+    float xDelta = (xPixel - gratingDistance) * _Scale;
     float scaleWidth = (_CustomRenderTextureWidth * _Scale);
     float halfAperture = _SlitWidth * 0.5;
     for (int nAperture = 0; nAperture < _SlitCount; nAperture++)
