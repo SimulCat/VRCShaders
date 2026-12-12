@@ -284,7 +284,7 @@ Shader "Murpheus/Ballistic/Particle Scattering 3D"
                 bool beforeGrating = (trackDistance <= gratingDistance);
                 float postGratingDist = max(0.0,trackDistance-gratingDistance);
 
-                bool stuckGrating = ((!validGratingH || !validGratingV) && (!beforeGrating) && (postGratingDist < gratingDistance));
+                bool stuckGrating = ((!validGratingH || !validGratingV) && (!beforeGrating) && (postGratingDist < 4*gratingDistance));
  
                 postGratingDist = stuckGrating ? 0.0 : postGratingDist;
                 float preGratingDist = min(gratingDistance,trackDistance);
