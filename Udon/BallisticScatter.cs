@@ -38,11 +38,11 @@ public class BallisticScatter : UdonSharpBehaviour
     [SerializeField,Range(1,17),FieldChangeCallback(nameof(SlitCount))]
     private int slitCount = 2;          // _SlitCount("Num Sources", float)
     [SerializeField, FieldChangeCallback(nameof(SlitPitch))]
-    public float slitPitch = 45f;        // "Slit Pitch" millimetre
+    public float slitPitch = 0.25f;        // "Slit Pitch" millimetre
     [SerializeField]
-    private float slitPitchMin = 1f;
+    private float slitPitchMin = 0.05f;
     [SerializeField,FieldChangeCallback(nameof(SlitWidth))]
-    public float slitWidth = 12f;        // "Slit Width" millimetres
+    public float slitWidth = 0.035f;        // "Slit Width" millimetres
 // Pulsed particles and speed range
     [SerializeField, FieldChangeCallback(nameof(PulseParticles))]
     private bool pulseParticles = false;
@@ -55,7 +55,7 @@ public class BallisticScatter : UdonSharpBehaviour
     [SerializeField, Range(0.1f, 10), FieldChangeCallback(nameof(WorldScale))]
     public float worldScale = 1f;        // Environment Scale
 
-    [SerializeField, Range(1, 10), FieldChangeCallback(nameof(SimScale))]
+    [SerializeField, Range(1, 8), FieldChangeCallback(nameof(SimScale))]
     public float simScale;
     [SerializeField, Tooltip("Exaggerate/Suppress Beam Particle Size"), Range(0.1f, 5f), FieldChangeCallback(nameof(ParticleSize))] float particleSize = 1;
     [SerializeField] private float maxParticleSize = 1;
@@ -111,6 +111,8 @@ public class BallisticScatter : UdonSharpBehaviour
     [SerializeField] UdonSlider pulseWidthSlider;
     [SerializeField] UdonSlider speedRangeSlider;
     [SerializeField] UdonSlider particlePslider;
+    [SerializeField] UdonSlider scaleSlider;
+
     // Slit Configuration
     [SerializeField] SyncedIncDec slitCountIncDec;
     [SerializeField] UdonSlider slitWidthSlider;
@@ -852,14 +854,20 @@ public class BallisticScatter : UdonSharpBehaviour
         }
         if (slitWidthSlider != null)
         {
-            slitWidthSlider.SetLimits(slitPitchMin* 0.2f, slitPitchMin*0.9f);
+            slitWidthSlider.SetLimits(slitPitchMin* 0.1f, slitPitchMin*0.9f);
             slitWidthSlider.ClientVariableName = "slitWidth";
+            slitWidthSlider.DisplayScale = 1000f;
+            slitWidthSlider.DisplayInteger = true;
+            slitWidthSlider.SliderUnit = "<br>mm";
             slitWidthSlider.SetValue(slitWidth);
         }
         if (slitPitchSlider != null)
         {
-            slitPitchSlider.SetLimits(slitPitchMin,slitPitchMin*5f);
+            slitPitchSlider.SetLimits(slitPitchMin,slitPitchMin*7f);
             slitPitchSlider.ClientVariableName = "slitPitch";
+            slitPitchSlider.DisplayScale = 1000f;
+            slitPitchSlider.DisplayInteger = true;
+            slitPitchSlider.SliderUnit = "<br>mm";
             slitPitchSlider.SetValue(slitPitch);
         }
         if (particlePslider != null)
@@ -867,6 +875,12 @@ public class BallisticScatter : UdonSharpBehaviour
             particlePslider.SetLimits(minParticleP, maxParticleP);
             particlePslider.ClientVariableName = "particleP";
             particlePslider.SetValue(particleP);
+        }
+        if (scaleSlider != null)
+        {
+            scaleSlider.SetLimits(1f, 8f);
+            scaleSlider.ClientVariableName = "simScale";
+            scaleSlider.SetValue(simScale);
         }
         if (togPlayPauseStop != null)
         {
@@ -886,6 +900,7 @@ public class BallisticScatter : UdonSharpBehaviour
         SlitWidth = slitWidth;
         SlitPitch = slitPitch;
         SimScale = simScale;
+        ParticleP = particleP;
         SpeedRange = speedRange;
         PulseParticles = pulseParticles;
         PulseWidth = pulseWidth;
